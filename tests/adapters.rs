@@ -73,6 +73,28 @@ fn point_prices_are_euros_and_startech_uses_cents() {
 }
 
 #[test]
+fn shopaz_and_gorilla_json_apis() {
+    let shopaz = r#"{"data":{"products":[{"productName":"Mouse","link":"/mouse/p","priceRange":{"sellingPrice":{"lowPrice":66.5},"listPrice":{"highPrice":80}},"items":[{"sellers":[{"commertialOffer":{"AvailableQuantity":0}},{"commertialOffer":{"AvailableQuantity":5}}]}]}]}}"#;
+    let rows = parse(shop("shopaz"), shopaz).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].price_cents, 6650);
+    assert_eq!(rows[0].reference_cents, Some(8000));
+    assert_eq!(rows[0].available, Some(true));
+    assert_eq!(rows[0].url, "https://shopaz.com/mouse/p");
+
+    let gorilla = r#"{"data":[{"name":"Headset","slug":"headset-1","finalPrice":19.98,"originalPrice":29.99,"inStock":0}]}"#;
+    let rows = parse(shop("gorillamall"), gorilla).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].price_cents, 1998);
+    assert_eq!(rows[0].reference_cents, Some(2999));
+    assert_eq!(rows[0].available, Some(false));
+    assert_eq!(
+        rows[0].url,
+        "https://www.gorilla-mall.com/product/headset-1"
+    );
+}
+
+#[test]
 fn html_price_formats() {
     let cases = [
         (
@@ -114,6 +136,42 @@ fn html_price_formats() {
         (
             "darty",
             r#"<a class="search-card" href="/p"><span class="search-card__name">P</span><span class="price-tag"><s>99€</s><span class="price-tag__new">79,50€</span></span></a>"#,
+        ),
+        (
+            "electrofox",
+            r#"<div class="card box-hover"><a class="product-title-text" href="/p">P</a><div class="my-2"><span class="price">79.50</span> € <s>99.00 €</s></div></div>"#,
+        ),
+        (
+            "pulse",
+            r#"<div class="item-article"><h3 class="article-title"><a href="/p">P</a></h3><p class="article-price"><span class="old-price">99€</span><span class="new-price">79.50€</span></p></div>"#,
+        ),
+        (
+            "mobishopdiamond",
+            r#"<article class="pcard"><a class="pcard-title" href="/p">P</a><div class="pcard-pr"><span class="pcard-pr-row"><b>79,50 €</b></span><s class="pcard-was">99,00 €</s></div></article>"#,
+        ),
+        (
+            "teknotik",
+            r#"<article class="tkd-card"><a class="tkd-name" href="/p">P</a><div class="tkd-price"><b>79,50 €</b><span><del>99,00 €</del></span></div></article>"#,
+        ),
+        (
+            "techcom",
+            r#"<noscript><ul><li><a href="/product/9">P</a>, 79.50 €</li></ul></noscript>"#,
+        ),
+        (
+            "sonata",
+            r#"<ul class="products"><li class="product instock"><a class="ast-loop-product__link" href="/p"><h2>P</h2></a><span class="price"><del><span class="amount">€99.00</span></del><ins><span class="amount">€79.50</span></ins></span></li></ul>"#,
+        ),
+        (
+            "hightech",
+            r#"<div class="products"><article class="product instock"><h3><a href="/p">P</a></h3><span class="m-neuron-product__price"><span class="m-neuron-product__price--inner"><span class="amount">79.50 €</span></span></span></article></div>"#,
+        ),
+        (
+            "kejes",
+            r#"<div class="search-item type-product outofstock"><h3><a href="/p">P</a></h3><span class="price"><span class="amount">79.50 €</span></span></div>"#,
+        ),
+        (
+            "hutini",
+            r#"<div class="etheme-product-grid-item type-product instock"><h2><a href="/p">P</a></h2><span class="price"><span class="amount">79.50 €</span></span></div>"#,
         ),
     ];
     for (id, body) in cases {

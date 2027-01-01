@@ -2,7 +2,7 @@
 
 Search electronics stores in Kosovo from a Rust CLI or library. Compare prices in euros, open the product pages, and keep your own record of what shops actually listed.
 
-**[Store directory and search endpoints](STORES.md)** · 29 storefronts · 8 JSON suggestion feeds · 16 HTML searches · 5 manual sites
+**[Store directory and search endpoints](STORES.md)** · 82 storefronts · 17 JSON APIs & suggestion feeds · 32 HTML searches · 33 manual & social sites
 
 ## Quick start
 
@@ -21,8 +21,16 @@ To use the executable from any directory, run `cargo install --locked --path .` 
 - **Search** sends the query to the selected stores. Omit `-s` to try every automated source. Prices are sorted low to high, before shipping. Each result links back to the store.
 - **Narrow down results** with `--exclude` and comma-separated title fragments. By default each query word must appear in the title, ignoring case and folding Albanian ë and ç. 75Mall also searches descriptions because model numbers can appear only there. For sparse results try a brand, a model number, or Albanian terms such as `kufje` (headphones), `maus` (mouse) or `tastierë` (keyboard).
 - **Check stock** on the product page. Explicitly sold-out listings are hidden unless you pass `--include-unavailable`. Unknown availability is labeled `check stock`. Verify the exact variant, condition, delivery and warranty before ordering.
-- **Links** includes manual shops. Mana Mobile and Mobishop Drini open on the home page. Type the query there. Neptun, Macinto and PRO IT open browser searches.
-- **Stores** shows the public routes used. Use `--json` for both browser and automated endpoints. Manual shops have a null endpoint.
+- **Links** includes manual shops, Cloudflare-gated storefronts, and Instagram-only shops. Shops without a search URL open on their homepage or social profile; stores like Neptun, Macinto, PRO IT, E-Baa and Soltech open browser searches.
+- **Stores** shows the public routes used. Use `--json` for both browser and automated endpoints. Manual and social shops have a null endpoint.
+
+## Instagram and Facebook-only shops
+
+Many local Kosovo mobile, gaming and laptop shops sell primarily through Instagram or Facebook pages (and WhatsApp/Viber) without a structured web catalog, often posting prices in images or replying in DMs. Direct scraping behind Meta login walls is intentionally not implemented. Instead:
+
+- Verified social-only shops (such as Zone Mobile, RetroKosova, Smart Point Pejë and MobiShop Qera) are included in [STORES.md](STORES.md) as `Link` entries so they appear alongside web shops in `links` and `stores`.
+- If a social shop adds a Shopify, WooCommerce or public web catalog link in its bio, it can be promoted to an automated adapter in [src/stores.rs](src/stores.rs).
+- To search posts from a specific social-only shop quickly in a browser, query a web search engine with `site:instagram.com/<handle> <model>` or check its WhatsApp Business catalog when linked in its bio.
 
 ## Track a discount
 

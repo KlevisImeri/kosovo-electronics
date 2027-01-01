@@ -20,8 +20,17 @@ fn main() -> Result<()> {
                 scope.spawn(move || {
                     let q = match store.id {
                         "75mall" => "corsair",
-                        "bmobile" | "promobile" | "darty" | "techgate" => "samsung",
-                        "xcomputer" => "logitech",
+                        "igjirafa" | "kejes" => "macbook",
+                        "mobifita" | "mobishopdiamond" => "iphone",
+                        "arta" | "teknotik" => "beko",
+                        "minimax" | "rimida" => "tv",
+                        "aztech" | "bmobile" | "promobile" | "darty" | "techgate" => "samsung",
+                        "egs" | "hightech" | "hutini" | "kibernetika" | "pulse" | "techcom" => {
+                            "laptop"
+                        }
+                        "kosprod" | "rmall" | "shporta" | "sonata" | "techkosova"
+                        | "gorillamall" | "kosovamall" => "kufje",
+                        "xcomputer" | "electrofox" | "infotech" | "shopaz" | "tipton" => "logitech",
                         _ if store.adapter == Adapter::Shopify => "logitech",
                         _ => "hyperx",
                     };

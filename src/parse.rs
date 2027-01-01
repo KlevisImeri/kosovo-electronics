@@ -91,10 +91,11 @@ fn offer(
 
 fn json_offers(store: &Store, body: &str) -> Result<Vec<Offer>> {
     let doc: Value = serde_json::from_str(body)?;
-    let path = if store.adapter == Point {
-        "/items"
-    } else {
-        "/resources/results/products"
+    let path = match store.adapter {
+        Point => "/items",
+        Shopaz => "/data/products",
+        Gorilla => "/data",
+        _ => "/resources/results/products",
     };
     let rows = doc
         .pointer(path)
@@ -102,26 +103,50 @@ fn json_offers(store: &Store, body: &str) -> Result<Vec<Offer>> {
         .ok_or_else(|| anyhow::anyhow!("missing {path}"))?;
     let out: Vec<_> = rows
         .iter()
-        .filter_map(|row| {
-            if store.adapter == Point {
+        .filter_map(|row| match store.adapter {
+            Point => offer(
+                store,
+                row["name"].as_str()?,
+                &format!("/product.php?id={}", row["id"].as_u64()?),
+                amount(&row["price"])?,
+                amount(&row["old"]),
+                None,
+            ),
+            Shopaz => {
+                let qtys: Vec<_> = row["items"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|i| i["sellers"].as_array())
+                    .flatten()
+                    .filter_map(|s| s["commertialOffer"]["AvailableQuantity"].as_u64())
+                    .collect();
+                let available = (!qtys.is_empty()).then(|| qtys.iter().any(|&q| q > 0));
                 offer(
                     store,
-                    row["name"].as_str()?,
-                    &format!("/product.php?id={}", row["id"].as_u64()?),
-                    amount(&row["price"])?,
-                    amount(&row["old"]),
-                    None,
-                )
-            } else {
-                offer(
-                    store,
-                    row["title"].as_str()?,
-                    row["url"].as_str()?,
-                    amount(&row["price"])?,
-                    amount(&row["compare_at_price_min"]),
-                    row["available"].as_bool(),
+                    row["productName"].as_str()?,
+                    row["link"].as_str()?,
+                    amount(&row["priceRange"]["sellingPrice"]["lowPrice"])?,
+                    amount(&row["priceRange"]["listPrice"]["highPrice"]),
+                    available,
                 )
             }
+            Gorilla => offer(
+                store,
+                row["name"].as_str()?,
+                &format!("/product/{}", row["slug"].as_str()?),
+                amount(&row["finalPrice"])?,
+                amount(&row["originalPrice"]),
+                row["inStock"].as_u64().map(|n| n > 0),
+            ),
+            _ => offer(
+                store,
+                row["title"].as_str()?,
+                row["url"].as_str()?,
+                amount(&row["price"])?,
+                amount(&row["compare_at_price_min"]),
+                row["available"].as_bool(),
+            ),
         })
         .collect();
     ensure!(
@@ -174,10 +199,10 @@ fn selectors(adapter: Adapter) -> [&'static str; 4] {
             ".ty-list-price[id^=line_list_price]",
         ],
         Woo => [
-            ".products .product:not(.product-category), .wd-product.type-product",
-            "h2 a, h3 a, a.woocommerce-loop-product__link[title]",
-            ".price ins .amount, .price > .amount",
-            ".price del .amount",
+            ".products .product:not(.product-category), .wd-product.type-product, .search-item.type-product, .etheme-product-grid-item.type-product",
+            "h2 a, h3 a, a.woocommerce-loop-product__link[title], a.ast-loop-product__link",
+            ".price ins .amount, .price > .amount, .m-neuron-product__price ins .amount, .m-neuron-product__price--inner > .amount",
+            ".price del .amount, .m-neuron-product__price del .amount",
         ],
         Buton => [
             ".ty-grid-list__item",
@@ -217,6 +242,36 @@ fn selectors(adapter: Adapter) -> [&'static str; 4] {
             ".regular-price",
         ],
         Startech => ["article[data-card]", "h3 a", "span", "s"],
+        Electrofox => [
+            ".card.box-hover",
+            "a.product-title-text",
+            ".my-2 span.price",
+            ".my-2 s",
+        ],
+        Pulse => [
+            ".item-article",
+            ".article-title a",
+            ".article-price .new-price, .article-price:not(:has(.old-price))",
+            ".article-price .old-price",
+        ],
+        Diamond => [
+            "article.pcard",
+            "a.pcard-title",
+            ".pcard-pr-row b",
+            "s.pcard-was",
+        ],
+        Teknotik => [
+            "article.tkd-card",
+            "a.tkd-name",
+            ".tkd-price b",
+            ".tkd-price del",
+        ],
+        Techcom => [
+            "li:has(a[href^='/product/'])",
+            "a[href^='/product/']",
+            "a[href^='/product/']",
+            "del",
+        ],
         _ => unreachable!(),
     }
 }
@@ -230,6 +285,14 @@ fn html_offers(store: &Store, body: &str) -> Result<Vec<Offer>> {
             .next()
             .ok_or_else(|| anyhow::anyhow!("missing search template"))?;
         inner = Html::parse_fragment(&template.text().collect::<String>());
+        &inner
+    } else if store.adapter == Techcom {
+        let fallback = doc
+            .select(&css("noscript"))
+            .map(|el| el.text().collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        inner = Html::parse_fragment(&fallback);
         &inner
     } else {
         &doc
@@ -278,6 +341,10 @@ fn html_offers(store: &Store, body: &str) -> Result<Vec<Offer>> {
                     .flatten()
                     .filter(|_| !card.select(&refs).any(|el| text(el) == s.trim()))
             })
+        } else if store.adapter == Techcom {
+            text(card).strip_prefix(&text(title)).and_then(|rest| {
+                cents(rest.trim_start_matches(|c: char| c == ',' || c.is_whitespace()))
+            })
         } else {
             price(current)
         };
@@ -307,7 +374,7 @@ fn html_offers(store: &Store, body: &str) -> Result<Vec<Offer>> {
 pub fn parse(store: &Store, body: &str) -> Result<Vec<Offer>> {
     let mut rows = match store.adapter {
         Link => bail!("this store has a manual link only"),
-        Shopify | Point => json_offers(store, body)?,
+        Shopify | Point | Shopaz | Gorilla => json_offers(store, body)?,
         _ => html_offers(store, body)?,
     };
     let mut seen = HashSet::new();
