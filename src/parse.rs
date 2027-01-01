@@ -243,7 +243,7 @@ fn selectors(adapter: Adapter) -> [&'static str; 4] {
         ],
         Startech => ["article[data-card]", "h3 a", "span", "s"],
         Electrofox => [
-            ".card.box-hover",
+            ".card.box-hover.card-fill",
             "a.product-title-text",
             ".my-2 span.price",
             ".my-2 s",

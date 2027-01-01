@@ -139,7 +139,7 @@ fn html_price_formats() {
         ),
         (
             "electrofox",
-            r#"<div class="card box-hover"><a class="product-title-text" href="/p">P</a><div class="my-2"><span class="price">79.50</span> € <s>99.00 €</s></div></div>"#,
+            r#"<div class="card box-hover card-fill"><a class="product-title-text" href="/p">P</a><div class="my-2"><span class="price">79.50</span> € <s>99.00 €</s></div></div>"#,
         ),
         (
             "pulse",

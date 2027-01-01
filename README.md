@@ -31,6 +31,7 @@ Many local Kosovo mobile, gaming and laptop shops sell primarily through Instagr
 - Verified social-only shops (such as Zone Mobile, RetroKosova, Smart Point Pejë and MobiShop Qera) are included in [STORES.md](STORES.md) as `Link` entries so they appear alongside web shops in `links` and `stores`.
 - If a social shop adds a Shopify, WooCommerce or public web catalog link in its bio, it can be promoted to an automated adapter in [src/stores.rs](src/stores.rs).
 - To search posts from a specific social-only shop quickly in a browser, query a web search engine with `site:instagram.com/<handle> <model>` or check its WhatsApp Business catalog when linked in its bio.
+- For AI-assisted shopping and co-browsing Instagram, Facebook Marketplace, and manual storefronts in a shared browser with the user, see [AGENTS.md](AGENTS.md).
 
 ## Track a discount
 
